@@ -197,6 +197,32 @@ docker run --rm -v "$(pwd)/output:/app/output" project-wonderkid \
     --output /app/output/sofascore.csv
 ```
 
+## 🔁 CI/CD
+
+`.github/workflows/ci.yml` runs on every push/PR to `main`:
+
+1. **test** — lint (`ruff`) + the full pytest suite, on Python
+   3.10/3.11/3.12.
+2. **docker** — on push to `main` (not PRs), once `test` is green:
+   builds the image and pushes it to GitHub Container Registry as
+   `ghcr.io/richasrichasrichas/project-wonderkid`, tagged `latest`,
+   `main`, and `sha-<short-sha>`.
+3. **release** — on a `v*.*.*` tag, once `test` is green: builds the
+   sdist/wheel (`python -m build`) and attaches them to an
+   auto-generated GitHub Release.
+
+Pull the latest built image directly instead of building locally:
+
+```bash
+docker pull ghcr.io/richasrichasrichas/project-wonderkid:latest
+docker run --rm -v "$(pwd)/output:/app/output" \
+    ghcr.io/richasrichasrichas/project-wonderkid:latest \
+    fbref --comp-id 9 --season 2023-2024 --comp-slug Premier-League \
+    --output /app/output/fbref.csv
+```
+
+To cut a release: `git tag v0.1.0 && git push origin v0.1.0`.
+
 ## ⚠️ Important notes
 
 - **FBref actively rate-limits scraping.** `config.REQUEST_DELAY_SECONDS`
