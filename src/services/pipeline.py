@@ -6,11 +6,12 @@ together and export the result to CSV via pandas.
 """
 
 from __future__ import annotations
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 import pandas as pd
 
 from . import fbref_scraper, sofascore_scraper
+from ..utils.rating import compute_player_ratings
 from ..utils.text_cleaner import HFTextCleaner, basic_clean
 
 
@@ -96,3 +97,64 @@ def merge_fbref_sofascore(
     if output_path:
         merged.to_csv(output_path, index=False)
     return merged
+
+
+def export_full_scouting_report(
+    comp_id: int,
+    season: str,
+    comp_slug: str,
+    attribute_map: Dict[str, str],
+    output_path: str,
+    name_column: str = "Player",
+    position_column: str = "Pos",
+    club_column: str = "Squad",
+    age_column: str = "Age",
+    use_hf_cleaning: bool = False,
+    normalize_within_position: bool = True,
+) -> pd.DataFrame:
+    """
+    End-to-end: scrape an FBref standard-stats table, clean the player
+    name, run it through the rating model (player_overall.py /
+    player_potential.py via utils/rating.py), and write a CSV in the
+    exact shape `src/__main__.py` (the GUI) expects — player_name,
+    position, club, age, base_overall, current_form_overall,
+    estimated_potential, plus the normalized model attributes.
+
+    This is the piece that was previously missing: `export_fbref_standard_stats`
+    exported raw scraped columns only, with nothing computing ratings or
+    matching the GUI's required column names.
+
+    `attribute_map` maps the model's attribute names to whatever raw
+    FBref columns you want to drive them from, e.g.:
+        {"finishing": "Performance_Gls", "passing_vision": "Expected_xAG",
+         "dribbling": "Performance_Gls", "tackling": "Performance_Gls",
+         "physical": "Playing Time_Min", "pace": "Playing Time_Min",
+         "positioning": "Performance_Gls"}
+    Inspect the scraped DataFrame's columns for the table/season you're
+    targeting and adjust — FBref's exact column names shift across
+    seasons/tables, so no single hardcoded mapping is reliable for every
+    call. `position_column` values must already be one of
+    POSITION_WEIGHTS's keys ("FWD", "MID", "CB", "FB", "GK") — FBref's
+    own position strings (e.g. "FW", "MF", "DF") need remapping first,
+    e.g. `df["Pos"] = df["Pos"].map({"FW": "FWD", "MF": "MID", ...})`.
+    """
+    raw_df = fbref_scraper.scrape_standard_stats(comp_id, season, comp_slug)
+
+    if use_hf_cleaning:
+        cleaner = HFTextCleaner()
+        raw_df = cleaner.clean_dataframe_column(raw_df, name_column)
+    else:
+        raw_df[name_column] = raw_df[name_column].map(basic_clean)
+
+    ratings_df = compute_player_ratings(
+        raw_df,
+        attribute_map=attribute_map,
+        name_column=name_column,
+        position_column=position_column,
+        club_column=club_column,
+        age_column=age_column,
+        normalize_within_position=normalize_within_position,
+    )
+
+    ratings_df.to_csv(output_path, index=False)
+    return ratings_df
