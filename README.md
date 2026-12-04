@@ -9,6 +9,7 @@
 ![KivyMD](https://img.shields.io/badge/UI-KivyMD-7f52ff?logo=kivy&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Status](https://img.shields.io/badge/status-MVP-orange)
+![CI](https://github.com/richasrichasrichas/Project-Wonderkid/actions/workflows/ci.yml/badge.svg)
 
 </div>
 
@@ -26,6 +27,7 @@ everything to CSV via pandas — with a KivyMD app to browse the result.
 - [GUI](#-gui)
 - [Install](#-install)
 - [Usage](#-usage)
+- [Testing](#-testing)
 - [Docker](#-docker)
 - [Important notes](#-important-notes)
 
@@ -37,11 +39,14 @@ everything to CSV via pandas — with a KivyMD app to browse the result.
 | `src/services/fbref_scraper.py` | Fetches FBref pages and parses tables hidden inside HTML comments |
 | `src/services/sofascore_scraper.py` | Queries SofaScore's internal JSON API |
 | `src/utils/text_cleaner.py` | `basic_clean` (regex, no deps) + `HFTextCleaner` (HF NER, lazy-loaded) |
-| `src/services/pipeline.py` | Orchestrates scrape → clean → `to_csv(...)` |
+| `src/services/pipeline.py` | Orchestrates scrape → clean → rate → `to_csv(...)` |
 | `src/utils/player_overall.py` | Position-weighted Base/Current-Form Overall rating |
 | `src/utils/player_potential.py` | Age-based growth Potential (heuristic or regression) |
+| `src/utils/rating.py` | Bridges raw scraped stats to the rating model and to the GUI's required CSV columns |
 | `src/cli.py` | Headless CLI entry point (what the Docker image runs) |
 | `src/__main__.py` | KivyMD front-end to browse the scouted players |
+| `src/data/sample_players.csv` | Fixture dataset the GUI loads when no real pipeline CSV exists yet |
+| `tests/` | pytest suite — no network required, see [Testing](#-testing) |
 
 ## 📈 Rating model
 
@@ -72,9 +77,10 @@ python -m src
 ```
 
 > Needs a display (SDL2 window backend); it won't run headless.
-> Without a CSV at `src/data/sample_players.csv` it falls back to a
-> small built-in sample dataset, so the UI is runnable standalone
-> during development.
+> `src/data/sample_players.csv` is committed with fixture data matching
+> this exact format, so the UI has something real to load out of the
+> box; it falls back to a small built-in sample dataset only if that
+> file is ever missing/deleted.
 
 ## 📦 Install
 
@@ -82,12 +88,26 @@ python -m src
 pip install -r requirements.txt
 pip install -r requirements-nlp.txt   # only if you use HFTextCleaner / --hf-clean
 pip install -r requirements-gui.txt   # only to run the GUI (python -m src)
+pip install -r requirements-dev.txt   # only for running tests/lint
+```
+
+Or as an installable package (equivalent extras, via `pyproject.toml`):
+
+```bash
+pip install -e .            # core only
+pip install -e ".[nlp]"     # + HFTextCleaner deps
+pip install -e ".[gui]"     # + KivyMD
+pip install -e ".[dev]"     # + pytest/ruff
 ```
 
 ## 🚀 Usage
 
 ```python
-from src.services.pipeline import export_fbref_standard_stats, export_sofascore_player_stats
+from src.services.pipeline import (
+    export_fbref_standard_stats,
+    export_sofascore_player_stats,
+    export_full_scouting_report,
+)
 
 # FBref: Premier League 2023-2024 standard stats, regex-cleaned names
 df = export_fbref_standard_stats(
@@ -108,6 +128,21 @@ df = export_sofascore_player_stats(
     tournament_id=17, season_id=52186,
     output_path="sofascore_player_stats.csv",
 )
+
+# End-to-end: scrape -> clean -> rate (player_overall/player_potential)
+# -> CSV in the exact shape the GUI (src/__main__.py) expects.
+# attribute_map tells the rating model which raw scraped column drives
+# each model attribute -- inspect your scraped columns and adjust.
+df = export_full_scouting_report(
+    comp_id=9, season="2023-2024", comp_slug="Premier-League",
+    attribute_map={
+        "finishing": "Performance_Gls", "passing_vision": "Expected_xAG",
+        "dribbling": "Performance_Gls", "tackling": "Performance_Gls",
+        "physical": "Playing Time_Min", "pace": "Playing Time_Min",
+        "positioning": "Performance_Gls",
+    },
+    output_path="scouting_report.csv",
+)
 ```
 
 Or headless via the CLI (same thing `docker run` invokes):
@@ -119,6 +154,25 @@ python -m src.cli fbref --comp-id 9 --season 2023-2024 \
 python -m src.cli sofascore --player-ids 12345,67890 \
     --tournament-id 17 --season-id 52186 --output sofascore_player_stats.csv
 ```
+
+## 🧪 Testing
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q          # 48 tests, no network access required
+ruff check src tests
+```
+
+The suite covers the rating model (normalization, base/current-form
+overall, heuristic + regression potential), the `rating.py` bridge
+between raw stats and the GUI's required columns, `basic_clean`,
+`merge_fbref_sofascore`'s normalized-name join, and the scraper
+parsing logic — FBref against a synthetic fixture page
+(`tests/fixtures/fbref_standard_stats.html`) that reproduces its
+comment-hidden table / two-level header / repeated header rows, and
+SofaScore against mocked HTTP responses (`requests_mock`) including
+the partial-batch-failure path. CI (`.github/workflows/ci.yml`) runs
+this on every push/PR across Python 3.10-3.12.
 
 ## 🐳 Docker
 
@@ -158,8 +212,15 @@ docker run --rm -v "$(pwd)/output:/app/output" project-wonderkid \
   your own IP/session, residential proxy, or browser automation to get
   through in practice; the parsing logic itself (comment-hidden tables,
   two-level headers, repeated header rows, the player-info +
-  season-statistics SofaScore calls) is validated against synthetic
-  fixtures that mirror each site's real structure.
+  season-statistics SofaScore calls) is now covered by real automated
+  tests against synthetic fixtures (`tests/`, see
+  [Testing](#-testing)) that mirror each site's real structure — but
+  bypassing the 403 itself is explicitly out of scope here.
+- **`export_full_scouting_report`'s `attribute_map` is a judgement call,
+  not a fixed mapping.** Nothing about FBref's raw columns inherently
+  means "finishing" or "passing vision" — you decide which scraped stat
+  drives which model attribute, and that choice should change per
+  competition/table. There's no universally "correct" default.
 - **The KivyMD GUI (`src/__main__.py`) needs a real display** (SDL2
   window backend) — it was syntax/logic-checked but not run end-to-end
   in this headless sandbox (no Xvfb/X server available here).
