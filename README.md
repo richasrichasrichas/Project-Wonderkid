@@ -26,6 +26,7 @@ everything to CSV via pandas — with a KivyMD app to browse the result.
 - [GUI](#-gui)
 - [Install](#-install)
 - [Usage](#-usage)
+- [Docker](#-docker)
 - [Important notes](#-important-notes)
 
 ## 🗂 Structure
@@ -39,6 +40,7 @@ everything to CSV via pandas — with a KivyMD app to browse the result.
 | `src/services/pipeline.py` | Orchestrates scrape → clean → `to_csv(...)` |
 | `src/utils/player_overall.py` | Position-weighted Base/Current-Form Overall rating |
 | `src/utils/player_potential.py` | Age-based growth Potential (heuristic or regression) |
+| `src/cli.py` | Headless CLI entry point (what the Docker image runs) |
 | `src/__main__.py` | KivyMD front-end to browse the scouted players |
 
 ## 📈 Rating model
@@ -78,8 +80,8 @@ python -m src
 
 ```bash
 pip install -r requirements.txt
-# transformers + torch are only required if you use HFTextCleaner
-# kivy + kivymd are only required to run the GUI (src/__main__.py)
+pip install -r requirements-nlp.txt   # only if you use HFTextCleaner / --hf-clean
+pip install -r requirements-gui.txt   # only to run the GUI (python -m src)
 ```
 
 ## 🚀 Usage
@@ -108,6 +110,39 @@ df = export_sofascore_player_stats(
 )
 ```
 
+Or headless via the CLI (same thing `docker run` invokes):
+
+```bash
+python -m src.cli fbref --comp-id 9 --season 2023-2024 \
+    --comp-slug Premier-League --output fbref_standard_stats.csv
+
+python -m src.cli sofascore --player-ids 12345,67890 \
+    --tournament-id 17 --season-id 52186 --output sofascore_player_stats.csv
+```
+
+## 🐳 Docker
+
+The image runs `src/cli.py` (headless — core deps only, ~small image).
+The KivyMD GUI needs a real display, so it's deliberately **not**
+installed in the container.
+
+```bash
+docker compose build
+docker compose run --rm wonderkid fbref \
+    --comp-id 9 --season 2023-2024 --comp-slug Premier-League \
+    --output /app/output/fbref.csv
+```
+
+Output lands in `./output` on the host (mounted as `/app/output` in the
+container). Plain `docker` works the same way:
+
+```bash
+docker build -t project-wonderkid .
+docker run --rm -v "$(pwd)/output:/app/output" project-wonderkid \
+    sofascore --player-ids 12345,67890 --tournament-id 17 --season-id 52186 \
+    --output /app/output/sofascore.csv
+```
+
 ## ⚠️ Important notes
 
 - **FBref actively rate-limits scraping.** `config.REQUEST_DELAY_SECONDS`
@@ -116,14 +151,15 @@ df = export_sofascore_player_stats(
 - **The SofaScore endpoints are unofficial** (no public API docs). Get
   `player_id` / `tournament_id` / `season_id` by inspecting the Network
   tab on sofascore.com — these can change without notice.
-- **This code was validated offline** against synthetic HTML/JSON
-  fixtures that mirror FBref's and SofaScore's real structure
-  (comment-hidden tables, two-level headers, repeated header rows, the
-  player-info + season-statistics SofaScore calls). It has *not* been
-  run against the live sites in this environment, since the sandbox
-  network is restricted to a small allowlist of domains (pypi, github,
-  etc.) that doesn't include fbref.com or sofascore.com. Test against
-  the real URLs in your own environment before relying on it.
+- **Both sites actively block scripted requests** — a plain `requests.get`
+  against fbref.com or api.sofascore.com commonly comes back `403
+  Forbidden` even with a normal browser User-Agent, confirmed by running
+  the real CLI/Docker image against the live sites. You'll likely need
+  your own IP/session, residential proxy, or browser automation to get
+  through in practice; the parsing logic itself (comment-hidden tables,
+  two-level headers, repeated header rows, the player-info +
+  season-statistics SofaScore calls) is validated against synthetic
+  fixtures that mirror each site's real structure.
 - **The KivyMD GUI (`src/__main__.py`) needs a real display** (SDL2
   window backend) — it was syntax/logic-checked but not run end-to-end
   in this headless sandbox (no Xvfb/X server available here).

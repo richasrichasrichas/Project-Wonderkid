@@ -1,0 +1,13 @@
+services:
+  wonderkid:
+    build: .
+    image: project-wonderkid:latest
+    volumes:
+      - ./output:/app/output
+    environment:
+      - PYTHONUNBUFFERED=1
+    # Override at `docker compose run` time, e.g.:
+    #   docker compose run --rm wonderkid fbref --comp-id 9 \
+    #     --season 2023-2024 --comp-slug Premier-League \
+    #     --output /app/output/fbref.csv
+    command: ["--help"]

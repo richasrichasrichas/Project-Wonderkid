@@ -1,0 +1,3 @@
+# Only needed if you use HFTextCleaner (src/utils/text_cleaner.py / --hf-clean)
+transformers>=4.40
+torch>=2.2

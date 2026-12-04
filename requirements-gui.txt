@@ -1,0 +1,5 @@
+# Only needed to run the KivyMD front-end (python -m src). Not installed
+# in the Docker image: the GUI needs a real display (SDL2 window), which
+# a container doesn't have by default.
+kivy>=2.3
+kivymd>=2.0

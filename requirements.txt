@@ -1,13 +1,6 @@
-# Core (required)
+# Core (required). Optional extras live in requirements-nlp.txt
+# (HFTextCleaner) and requirements-gui.txt (KivyMD front-end).
 requests>=2.31
 beautifulsoup4>=4.12
 lxml>=5.0
 pandas>=2.0
-
-# Optional: only needed if you use HFTextCleaner (text_cleaner.py)
-transformers>=4.40
-torch>=2.2
-
-# Optional: only needed to run the KivyMD front-end (src/__main__.py)
-kivy>=2.3
-kivymd>=2.0
