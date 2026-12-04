@@ -1,49 +1,88 @@
-# Project Wonderkid
+<div align="center">
 
-Scrapes player statistics from FBref and SofaScore, optionally cleans
-noisy text fields with a Hugging Face NER model, and exports the result
-to CSV via pandas.
+# ⚽ Project Wonderkid
 
-## Structure
+**Scrape player stats from FBref & SofaScore, rate them, scout the next wonderkid.**
+
+![Python](https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white)
+![Pandas](https://img.shields.io/badge/pandas-data-150458?logo=pandas&logoColor=white)
+![KivyMD](https://img.shields.io/badge/UI-KivyMD-7f52ff?logo=kivy&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Status](https://img.shields.io/badge/status-MVP-orange)
+
+</div>
+
+---
+
+Scrapes player statistics from **FBref** and **SofaScore**, optionally
+cleans noisy text fields with a Hugging Face NER model, computes a
+**position-weighted overall rating + growth potential**, and exports
+everything to CSV via pandas — with a KivyMD app to browse the result.
+
+## 📋 Table of contents
+
+- [Structure](#-structure)
+- [Rating model](#-rating-model)
+- [GUI](#-gui)
+- [Install](#-install)
+- [Usage](#-usage)
+- [Important notes](#-important-notes)
+
+## 🗂 Structure
 
 | File | Purpose |
 |---|---|
-| `config.py` | Base URLs, headers, timeouts, rate-limit delay |
-| `fbref_scraper.py` | Fetches FBref pages and parses tables hidden inside HTML comments |
-| `sofascore_scraper.py` | Queries SofaScore's internal JSON API |
-| `text_cleaner.py` | `basic_clean` (regex, no deps) + `HFTextCleaner` (HF NER, lazy-loaded) |
-| `pipeline.py` | Orchestrates scrape -> clean -> `to_csv(...)` |
+| `src/config.py` | Base URLs, headers, timeouts, rate-limit delay |
+| `src/services/fbref_scraper.py` | Fetches FBref pages and parses tables hidden inside HTML comments |
+| `src/services/sofascore_scraper.py` | Queries SofaScore's internal JSON API |
+| `src/utils/text_cleaner.py` | `basic_clean` (regex, no deps) + `HFTextCleaner` (HF NER, lazy-loaded) |
+| `src/services/pipeline.py` | Orchestrates scrape → clean → `to_csv(...)` |
+| `src/utils/player_overall.py` | Position-weighted Base/Current-Form Overall rating |
+| `src/utils/player_potential.py` | Age-based growth Potential (heuristic or regression) |
+| `src/__main__.py` | KivyMD front-end to browse the scouted players |
+
+## 📈 Rating model
 
 `src/utils/player_overall.py` and `src/utils/player_potential.py` hold
-the rating model: normalize raw attributes, compute a position-weighted
-Base Overall, a recent-form-adjusted Current-Form Overall, and an
-age-based Estimated Potential (heuristic or regression). Both are
-runnable standalone (`python -m src.utils.player_overall`) for a worked
-example.
+the rating model:
 
-## GUI
+- normalizes raw attributes per position (`POSITION_WEIGHTS`)
+- computes a **Base Overall** and a recent-form-adjusted **Current-Form
+  Overall**
+- estimates an age-based **Potential** two ways — a fast heuristic that
+  needs no history, or a regression fitted on population growth-rate data
+
+Both are runnable standalone for a worked example:
+
+```bash
+python -m src.utils.player_overall
+python -m src.utils.player_potential
+```
+
+## 🖥 GUI
 
 `src/__main__.py` is a KivyMD front-end (desktop/mobile) to browse the
 player list produced by the pipeline — search, tap a player, see
-Base/Form/Potential overalls and attribute bars. Run it with:
+Base/Form/Potential overalls and attribute bars.
 
 ```bash
 python -m src
 ```
 
-It needs a display (SDL2 window backend); it won't run headless.
-Without a CSV at `src/data/sample_players.csv` it falls back to a small
-built-in sample dataset so the UI is runnable standalone during
-development.
+> Needs a display (SDL2 window backend); it won't run headless.
+> Without a CSV at `src/data/sample_players.csv` it falls back to a
+> small built-in sample dataset, so the UI is runnable standalone
+> during development.
 
-## Install
+## 📦 Install
 
 ```bash
 pip install -r requirements.txt
 # transformers + torch are only required if you use HFTextCleaner
+# kivy + kivymd are only required to run the GUI (src/__main__.py)
 ```
 
-## Usage
+## 🚀 Usage
 
 ```python
 from src.services.pipeline import export_fbref_standard_stats, export_sofascore_player_stats
@@ -69,7 +108,7 @@ df = export_sofascore_player_stats(
 )
 ```
 
-## Important notes
+## ⚠️ Important notes
 
 - **FBref actively rate-limits scraping.** `config.REQUEST_DELAY_SECONDS`
   defaults to 3s between requests — don't lower it aggressively, you'll
@@ -78,8 +117,8 @@ df = export_sofascore_player_stats(
   `player_id` / `tournament_id` / `season_id` by inspecting the Network
   tab on sofascore.com — these can change without notice.
 - **This code was validated offline** against synthetic HTML/JSON
-  fixtures that mirror FBref's and SofaScore's real structure (comment-
-  hidden tables, two-level headers, repeated header rows, the
+  fixtures that mirror FBref's and SofaScore's real structure
+  (comment-hidden tables, two-level headers, repeated header rows, the
   player-info + season-statistics SofaScore calls). It has *not* been
   run against the live sites in this environment, since the sandbox
   network is restricted to a small allowlist of domains (pypi, github,
@@ -89,3 +128,9 @@ df = export_sofascore_player_stats(
   window backend) — it was syntax/logic-checked but not run end-to-end
   in this headless sandbox (no Xvfb/X server available here).
 - Respect each site's Terms of Service and `robots.txt` for your use case.
+
+---
+
+<div align="center">
+<sub>Built for personal scouting/data projects — not affiliated with FBref or SofaScore.</sub>
+</div>
