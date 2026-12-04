@@ -1,0 +1,5 @@
+# Dev/test-only dependencies. Not needed to use the library/CLI itself
+# (see requirements.txt / requirements-nlp.txt / requirements-gui.txt).
+pytest>=8.0
+requests-mock>=1.12
+ruff>=0.6

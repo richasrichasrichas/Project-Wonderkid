@@ -1,0 +1,8 @@
+{
+  "player": {
+    "id": 12345,
+    "name": "Jogador Teste",
+    "team": {"name": "Clube Teste FC"},
+    "position": "F"
+  }
+}
