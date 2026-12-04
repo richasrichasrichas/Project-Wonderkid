@@ -14,6 +14,28 @@ to CSV via pandas.
 | `text_cleaner.py` | `basic_clean` (regex, no deps) + `HFTextCleaner` (HF NER, lazy-loaded) |
 | `pipeline.py` | Orchestrates scrape -> clean -> `to_csv(...)` |
 
+`src/utils/player_overall.py` and `src/utils/player_potential.py` hold
+the rating model: normalize raw attributes, compute a position-weighted
+Base Overall, a recent-form-adjusted Current-Form Overall, and an
+age-based Estimated Potential (heuristic or regression). Both are
+runnable standalone (`python -m src.utils.player_overall`) for a worked
+example.
+
+## GUI
+
+`src/__main__.py` is a KivyMD front-end (desktop/mobile) to browse the
+player list produced by the pipeline — search, tap a player, see
+Base/Form/Potential overalls and attribute bars. Run it with:
+
+```bash
+python -m src
+```
+
+It needs a display (SDL2 window backend); it won't run headless.
+Without a CSV at `src/data/sample_players.csv` it falls back to a small
+built-in sample dataset so the UI is runnable standalone during
+development.
+
 ## Install
 
 ```bash
@@ -24,7 +46,7 @@ pip install -r requirements.txt
 ## Usage
 
 ```python
-from sports_scraper.pipeline import export_fbref_standard_stats, export_sofascore_player_stats
+from src.services.pipeline import export_fbref_standard_stats, export_sofascore_player_stats
 
 # FBref: Premier League 2023-2024 standard stats, regex-cleaned names
 df = export_fbref_standard_stats(
@@ -57,9 +79,13 @@ df = export_sofascore_player_stats(
   tab on sofascore.com — these can change without notice.
 - **This code was validated offline** against synthetic HTML/JSON
   fixtures that mirror FBref's and SofaScore's real structure (comment-
-  hidden tables, two-level headers, repeated header rows). It has *not*
-  been run against the live sites in this environment, since the sandbox
+  hidden tables, two-level headers, repeated header rows, the
+  player-info + season-statistics SofaScore calls). It has *not* been
+  run against the live sites in this environment, since the sandbox
   network is restricted to a small allowlist of domains (pypi, github,
   etc.) that doesn't include fbref.com or sofascore.com. Test against
   the real URLs in your own environment before relying on it.
+- **The KivyMD GUI (`src/__main__.py`) needs a real display** (SDL2
+  window backend) — it was syntax/logic-checked but not run end-to-end
+  in this headless sandbox (no Xvfb/X server available here).
 - Respect each site's Terms of Service and `robots.txt` for your use case.

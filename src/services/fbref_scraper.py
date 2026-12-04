@@ -19,7 +19,7 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup, Comment
 
-from . import config
+from .. import config
 
 
 class FBrefError(Exception):

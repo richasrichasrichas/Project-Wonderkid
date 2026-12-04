@@ -7,3 +7,7 @@ pandas>=2.0
 # Optional: only needed if you use HFTextCleaner (text_cleaner.py)
 transformers>=4.40
 torch>=2.2
+
+# Optional: only needed to run the KivyMD front-end (src/__main__.py)
+kivy>=2.3
+kivymd>=2.0

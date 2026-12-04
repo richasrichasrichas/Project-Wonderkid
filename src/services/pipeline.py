@@ -11,7 +11,7 @@ from typing import List, Optional
 import pandas as pd
 
 from . import fbref_scraper, sofascore_scraper
-from .text_cleaner import HFTextCleaner, basic_clean
+from ..utils.text_cleaner import HFTextCleaner, basic_clean
 
 
 def export_fbref_standard_stats(
