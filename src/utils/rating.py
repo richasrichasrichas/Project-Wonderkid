@@ -20,7 +20,7 @@ an explicit, caller-supplied argument instead of guessing silently.
 
 from __future__ import annotations
 
-from typing import Dict, Optional
+from typing import Dict
 
 import pandas as pd
 

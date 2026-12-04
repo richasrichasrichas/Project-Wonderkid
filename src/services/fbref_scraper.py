@@ -10,7 +10,7 @@ its comment wrapper, and parses it with pandas.
 """
 
 from __future__ import annotations
-import re
+
 import time
 from io import StringIO
 from typing import Optional

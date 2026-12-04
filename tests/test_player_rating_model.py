@@ -1,5 +1,4 @@
 """Tests for the rating model: normalization, base_overall, potential."""
-import math
 
 import pytest
 

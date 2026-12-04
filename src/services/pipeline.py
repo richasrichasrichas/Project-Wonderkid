@@ -6,13 +6,14 @@ together and export the result to CSV via pandas.
 """
 
 from __future__ import annotations
+
 from typing import Dict, List, Optional
 
 import pandas as pd
 
-from . import fbref_scraper, sofascore_scraper
 from ..utils.rating import compute_player_ratings
 from ..utils.text_cleaner import HFTextCleaner, basic_clean
+from . import fbref_scraper, sofascore_scraper
 
 
 def export_fbref_standard_stats(

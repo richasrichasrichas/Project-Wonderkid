@@ -12,12 +12,12 @@ This module imports from player_overall.py but never modifies it.
 """
 
 from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
-from .player_overall import base_overall, POSITION_WEIGHTS  # noqa: F401  (re-exported for convenience)
-
+from .player_overall import POSITION_WEIGHTS, base_overall  # noqa: F401  (re-exported for convenience)
 
 # ---------------------------------------------------------------------------
 # 1. DESCENDING LOGARITHMIC EXPLOSION FACTOR (parametric, no data required)

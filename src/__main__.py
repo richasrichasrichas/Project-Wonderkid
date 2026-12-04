@@ -15,18 +15,18 @@ sample dataset so the app runs standalone for development/demo.
 """
 
 from __future__ import annotations
+
 import os
-from typing import Dict, List, Optional
+from typing import List
 
 import pandas as pd
 from kivy.lang import Builder
-from kivy.properties import StringProperty, NumericProperty, ListProperty
+from kivy.properties import ListProperty, NumericProperty, StringProperty
 from kivy.uix.screenmanager import ScreenManager
 from kivymd.app import MDApp
-from kivymd.uix.screen import MDScreen
-from kivymd.uix.list import MDListItem
 from kivymd.uix.boxlayout import MDBoxLayout
-
+from kivymd.uix.list import MDListItem
+from kivymd.uix.screen import MDScreen
 
 DATA_CSV_PATH = os.path.join(os.path.dirname(__file__), "data", "sample_players.csv")
 

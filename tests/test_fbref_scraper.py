@@ -3,7 +3,6 @@ Tests for fbref_scraper's parsing logic against a synthetic fixture
 page that mirrors FBref's real structure: a comment-hidden table with
 a two-level header and a repeated header row. No network access.
 """
-import pandas as pd
 import pytest
 
 from src.services import fbref_scraper

@@ -8,10 +8,10 @@ Mathematical model to calculate:
 """
 
 from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 from typing import Dict, List, Optional
-
 
 # ---------------------------------------------------------------------------
 # 1. ATTRIBUTE NORMALIZATION
